@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>L2Bot Dashboard</title>
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --bg-card: #1a2332;
+            --bg-input: #0d1117;
+            --border-color: #2d3748;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #3b82f6;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-yellow: #eab308;
+            --accent-purple: #a855f7;
+            --accent-cyan: #06b6d4;
+            --hp-color: #dc2626;
+            --mp-color: #2563eb;
+            --cp-color: #f59e0b;
+            --xp-color: #8b5cf6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-disconnected { background: var(--accent-red); color: white; }
+        .status-running { background: var(--accent-green); color: white; }
+        .status-paused { background: var(--accent-yellow); color: black; }
+        .status-in_game { background: var(--accent-blue); color: white; }
+
+        .container { display: grid; grid-template-columns: 320px 1fr 300px; gap: 16px; padding: 16px; height: calc(100vh - 56px); }
+
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .panel-body { padding: 16px; overflow-y: auto; }
+
+        /* Connection Form */
+        .form-group { margin-bottom: 12px; }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 13px;
+        }
+        .form-group input:focus { outline: none; border-color: var(--accent-blue); }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .btn-primary { background: var(--accent-blue); color: white; }
+        .btn-success { background: var(--accent-green); color: white; }
+        .btn-danger { background: var(--accent-red); color: white; }
+        .btn-warning { background: var(--accent-yellow); color: black; }
+        .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+        .btn-row .btn { flex: 1; }
+
+        /* Stats bars */
+        .stat-bar { margin-bottom: 8px; }
+        .stat-bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+        .stat-bar-track {
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .stat-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+        .hp-fill { background: var(--hp-color); }
+        .mp-fill { background: var(--mp-color); }
+        .cp-fill { background: var(--cp-color); }
+        .xp-fill { background: var(--xp-color); }
+
+        /* Character info */
+        .char-info { text-align: center; padding: 16px; }
+        .char-name { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+        .char-detail { font-size: 12px; color: var(--text-muted); }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .info-item {
+            background: var(--bg-input);
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .info-item .value { font-size: 16px; font-weight: 700; color: var(--accent-cyan); }
+        .info-item .label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+
+        /* Center content area */
+        .center-area { display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-muted);
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .tab.active { color: var(--accent-blue); border-bottom-color: var(--accent-blue); }
+        .tab:hover { color: var(--text-primary); }
+
+        .tab-content { display: none; flex: 1; overflow-y: auto; padding: 16px; }
+        .tab-content.active { display: block; }
+
+        /* Table */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .data-table th {
+            text-align: left;
+            padding: 8px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 10px;
+        }
+        .data-table td {
+            padding: 6px 8px;
+            border-bottom: 1px solid rgba(45,55,72,0.5);
+        }
+        .data-table tr:hover td { background: rgba(59,130,246,0.05); }
+
+        /* Console */
+        .console {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 12px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 12px;
+            height: 200px;
+            overflow-y: auto;
+            color: var(--accent-green);
+        }
+
+        .console-input {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .console-input input {
+            flex: 1;
+            padding: 8px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        /* Config section */
+        .config-section { margin-bottom: 16px; }
+        .config-section h3 {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 0;
+        }
+        .toggle-label { font-size: 13px; }
+        .toggle-switch {
+            width: 36px;
+            height: 20px;
+            background: var(--border-color);
+            border-radius: 10px;
+            cursor: pointer;
+            position: relative;
+            transition: background 0.3s;
+        }
+        .toggle-switch.active { background: var(--accent-green); }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s;
+        }
+        .toggle-switch.active::after { transform: translateX(16px); }
+
+        .position-info {
+            font-family: monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        /* Right sidebar */
+        .right-sidebar { display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+
+        /* Log */
+        .log-entry { font-size: 11px; padding: 3px 0; border-bottom: 1px solid rgba(45,55,72,0.3); }
+        .log-entry .time { color: var(--text-muted); }
+        .log-entry .msg { color: var(--text-secondary); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        @media (max-width: 1200px) {
+            .container { grid-template-columns: 280px 1fr; }
+            .right-sidebar { display: none; }
+        }
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>L2Bot Dashboard</h1>
+        <span id="statusBadge" class="status-badge status-disconnected">DISCONNECTED</span>
+    </div>
+
+    <div class="container">
+        <!-- Left Panel -->
+        <div style="display:flex;flex-direction:column;gap:16px;overflow-y:auto;">
+            <!-- Connection -->
+            <div class="panel">
+                <div class="panel-header">Connection</div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label>Login Server</label>
+                        <div class="form-row">
+                            <input type="text" id="loginHost" placeholder="127.0.0.1" value="127.0.0.1">
+                            <input type="number" id="loginPort" placeholder="2106" value="2106">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input type="text" id="username" placeholder="account">
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="password" placeholder="password">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Server ID</label>
+                            <input type="number" id="serverId" value="1" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Char Index</label>
+                            <input type="number" id="charIndex" value="0" min="0">
+                        </div>
+                    </div>
+                    <div class="btn-row">
+                        <button class="btn btn-primary" onclick="doConnect()">Connect</button>
+                        <button class="btn btn-danger" onclick="doDisconnect()">Disconnect</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Character Info -->
+            <div class="panel" style="flex:1;">
+                <div class="panel-header">Character</div>
+                <div class="panel-body">
+                    <div class="char-info">
+                        <div class="char-name" id="charName">-</div>
+                        <div class="char-detail" id="charDetail">Level - | Class -</div>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-bar-label">
+                            <span>HP</span>
+                            <span id="hpText">0 / 0</span>
+                        </div>
+                        <div class="stat-bar-track"><div class="stat-bar-fill hp-fill" id="hpBar" style="width:0%"></div></div>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-bar-label">
+                            <span>MP</span>
+                            <span id="mpText">0 / 0</span>
+                        </div>
+                        <div class="stat-bar-track"><div class="stat-bar-fill mp-fill" id="mpBar" style="width:0%"></div></div>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-bar-label">
+                            <span>CP</span>
+                            <span id="cpText">0 / 0</span>
+                        </div>
+                        <div class="stat-bar-track"><div class="stat-bar-fill cp-fill" id="cpBar" style="width:0%"></div></div>
+                    </div>
+                    <div class="info-grid">
+                        <div class="info-item"><div class="value" id="expVal">0</div><div class="label">EXP</div></div>
+                        <div class="info-item"><div class="value" id="spVal">0</div><div class="label">SP</div></div>
+                        <div class="info-item"><div class="value" id="playersVal">0</div><div class="label">Players</div></div>
+                        <div class="info-item"><div class="value" id="npcsVal">0</div><div class="label">NPCs</div></div>
+                    </div>
+                    <div class="position-info" id="posInfo">Position: 0, 0, 0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Area -->
+        <div class="center-area">
+            <div class="panel" style="flex:1;display:flex;flex-direction:column;">
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('nearby')">Nearby</div>
+                    <div class="tab" onclick="switchTab('inventory')">Inventory</div>
+                    <div class="tab" onclick="switchTab('skills')">Skills</div>
+                    <div class="tab" onclick="switchTab('scripts')">Scripts</div>
+                    <div class="tab" onclick="switchTab('console')">Console</div>
+                </div>
+
+                <div id="tab-nearby" class="tab-content active">
+                    <h3 style="color:var(--text-muted);font-size:12px;margin-bottom:8px;">NPCs</h3>
+                    <table class="data-table" id="npcTable">
+                        <thead><tr><th>Name</th><th>Level</th><th>HP%</th><th>Distance</th><th>Action</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                    <h3 style="color:var(--text-muted);font-size:12px;margin:16px 0 8px;">Players</h3>
+                    <table class="data-table" id="playerTable">
+                        <thead><tr><th>Name</th><th>Level</th><th>HP%</th><th>Distance</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div id="tab-inventory" class="tab-content">
+                    <table class="data-table" id="invTable">
+                        <thead><tr><th>Name</th><th>ID</th><th>Count</th><th>Enchant</th><th>Equipped</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div id="tab-skills" class="tab-content">
+                    <table class="data-table" id="skillTable">
+                        <thead><tr><th>Name</th><th>ID</th><th>Level</th><th>Type</th><th>Status</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div id="tab-scripts" class="tab-content">
+                    <div class="btn-row" style="margin-bottom:12px;">
+                        <button class="btn btn-primary" onclick="loadScripts()">Refresh Scripts</button>
+                    </div>
+                    <table class="data-table" id="scriptTable">
+                        <thead><tr><th>Name</th><th>Status</th><th>Action</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div id="tab-console" class="tab-content">
+                    <div class="console" id="consoleOutput"></div>
+                    <div class="console-input">
+                        <input type="text" id="consoleInput" placeholder="Enter Python code..." onkeypress="if(event.key==='Enter')execCode()">
+                        <button class="btn btn-primary" onclick="execCode()" style="width:auto;">Run</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Sidebar -->
+        <div class="right-sidebar">
+            <!-- Bot Config -->
+            <div class="panel" style="flex:1;">
+                <div class="panel-header">Bot Settings</div>
+                <div class="panel-body">
+                    <div class="config-section">
+                        <h3>Automation</h3>
+                        <div class="toggle">
+                            <span class="toggle-label">Auto Target</span>
+                            <div class="toggle-switch active" id="toggleAutoTarget" onclick="toggleConfig(this,'auto_target')"></div>
+                        </div>
+                        <div class="toggle">
+                            <span class="toggle-label">Auto Attack</span>
+                            <div class="toggle-switch active" id="toggleAutoAttack" onclick="toggleConfig(this,'auto_attack')"></div>
+                        </div>
+                        <div class="toggle">
+                            <span class="toggle-label">Auto Pickup</span>
+                            <div class="toggle-switch active" id="toggleAutoPickup" onclick="toggleConfig(this,'auto_pickup')"></div>
+                        </div>
+                        <div class="toggle">
+                            <span class="toggle-label">Auto Soulshot</span>
+                            <div class="toggle-switch" id="toggleAutoSS" onclick="toggleConfig(this,'auto_soulshot')"></div>
+                        </div>
+                        <div class="toggle">
+                            <span class="toggle-label">Return to Spot</span>
+                            <div class="toggle-switch active" id="toggleReturnSpot" onclick="toggleConfig(this,'return_to_spot')"></div>
+                        </div>
+                    </div>
+                    <div class="config-section">
+                        <h3>Ranges</h3>
+                        <div class="form-group">
+                            <label>Target Range</label>
+                            <input type="number" id="targetRange" value="2000" onchange="updateRange('target_range',this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>Pickup Range</label>
+                            <input type="number" id="pickupRange" value="250" onchange="updateRange('pickup_range',this.value)">
+                        </div>
+                    </div>
+                    <div class="config-section">
+                        <h3>Potions</h3>
+                        <div class="form-group">
+                            <label>HP Potion at %</label>
+                            <input type="number" id="hpPotPct" value="50" min="0" max="100" onchange="updateRange('hp_potion_percent',this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>MP Potion at %</label>
+                            <input type="number" id="mpPotPct" value="30" min="0" max="100" onchange="updateRange('mp_potion_percent',this.value)">
+                        </div>
+                    </div>
+                    <div class="btn-row">
+                        <button class="btn btn-success" onclick="startBot()">Start Bot</button>
+                        <button class="btn btn-warning" onclick="stopBot()">Stop Bot</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Target Info -->
+            <div class="panel">
+                <div class="panel-header">Target</div>
+                <div class="panel-body">
+                    <div class="char-info">
+                        <div class="char-name" id="targetName">No Target</div>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-bar-label">
+                            <span>HP</span>
+                            <span id="targetHpText">-</span>
+                        </div>
+                        <div class="stat-bar-track"><div class="stat-bar-fill hp-fill" id="targetHpBar" style="width:0%"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Log -->
+            <div class="panel" style="max-height:200px;">
+                <div class="panel-header">Log</div>
+                <div class="panel-body" id="logPanel" style="font-size:11px;max-height:140px;overflow-y:auto;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = '';
+        let ws = null;
+
+        function switchTab(name) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('tab-' + name).classList.add('active');
+        }
+
+        function toggleConfig(el, key) {
+            el.classList.toggle('active');
+            const val = el.classList.contains('active');
+            fetch(API + '/api/config', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({[key]: val})
+            });
+        }
+
+        function updateRange(key, val) {
+            fetch(API + '/api/config', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({[key]: parseInt(val)})
+            });
+        }
+
+        async function doConnect() {
+            const res = await fetch(API + '/api/connect', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    host: document.getElementById('loginHost').value,
+                    port: parseInt(document.getElementById('loginPort').value),
+                    username: document.getElementById('username').value,
+                    password: document.getElementById('password').value,
+                    server_id: parseInt(document.getElementById('serverId').value),
+                    char_index: parseInt(document.getElementById('charIndex').value),
+                })
+            });
+            const data = await res.json();
+            addLog(data.status === 'connected' ? 'Connected as ' + data.character : 'Error: ' + data.error);
+        }
+
+        async function doDisconnect() {
+            await fetch(API + '/api/disconnect', {method: 'POST'});
+            addLog('Disconnected');
+        }
+
+        async function startBot() {
+            await fetch(API + '/api/start', {method: 'POST'});
+            addLog('Bot started');
+        }
+
+        async function stopBot() {
+            await fetch(API + '/api/stop', {method: 'POST'});
+            addLog('Bot stopped');
+        }
+
+        async function refreshStatus() {
+            try {
+                const res = await fetch(API + '/api/status');
+                const d = await res.json();
+
+                // Status badge
+                const badge = document.getElementById('statusBadge');
+                badge.textContent = d.state;
+                badge.className = 'status-badge status-' + d.state.toLowerCase();
+
+                // Character
+                const c = d.character;
+                document.getElementById('charName').textContent = c.name || '-';
+                document.getElementById('charDetail').textContent = `Level ${c.level} | Class ${c.class_id}`;
+                document.getElementById('hpBar').style.width = c.hp + '%';
+                document.getElementById('hpText').textContent = `${Math.round(c.cur_hp)} / ${Math.round(c.max_hp)}`;
+                document.getElementById('mpBar').style.width = c.mp + '%';
+                document.getElementById('mpText').textContent = `${Math.round(c.cur_mp)} / ${Math.round(c.max_mp)}`;
+                document.getElementById('cpBar').style.width = (c.cp || 0) + '%';
+                document.getElementById('expVal').textContent = c.exp.toLocaleString();
+                document.getElementById('spVal').textContent = c.sp.toLocaleString();
+                document.getElementById('posInfo').textContent = `Position: ${c.x}, ${c.y}, ${c.z}`;
+
+                // Stats
+                document.getElementById('playersVal').textContent = d.stats.nearby_players;
+                document.getElementById('npcsVal').textContent = d.stats.nearby_npcs;
+
+                // Target
+                if (d.target) {
+                    document.getElementById('targetName').textContent = d.target.name || 'Unknown';
+                    document.getElementById('targetHpBar').style.width = d.target.hp + '%';
+                    document.getElementById('targetHpText').textContent = d.target.hp + '%';
+                } else {
+                    document.getElementById('targetName').textContent = 'No Target';
+                    document.getElementById('targetHpBar').style.width = '0%';
+                    document.getElementById('targetHpText').textContent = '-';
+                }
+            } catch (e) {}
+        }
+
+        async function refreshNearby() {
+            try {
+                const res = await fetch(API + '/api/nearby');
+                const d = await res.json();
+
+                const npcBody = document.querySelector('#npcTable tbody');
+                npcBody.innerHTML = d.npcs.map(n =>
+                    `<tr><td>${n.name||'NPC#'+n.npc_id}</td><td>${n.level}</td><td>${n.hp}%</td><td>${Math.round(n.distance)}</td><td><button class="btn btn-primary" style="padding:2px 8px;font-size:10px;" onclick="targetNpc(${n.oid})">Target</button></td></tr>`
+                ).join('');
+
+                const plBody = document.querySelector('#playerTable tbody');
+                plBody.innerHTML = d.players.map(p =>
+                    `<tr><td>${p.name}</td><td>${p.level}</td><td>${p.hp}%</td><td>${Math.round(p.distance)}</td></tr>`
+                ).join('');
+            } catch(e) {}
+        }
+
+        async function refreshInventory() {
+            try {
+                const res = await fetch(API + '/api/inventory');
+                const d = await res.json();
+                const body = document.querySelector('#invTable tbody');
+                body.innerHTML = d.items.map(i =>
+                    `<tr><td>${i.name||'Item#'+i.item_id}</td><td>${i.item_id}</td><td>${i.count}</td><td>+${i.enchant}</td><td>${i.equipped?'Yes':''}</td></tr>`
+                ).join('');
+            } catch(e) {}
+        }
+
+        async function refreshSkills() {
+            try {
+                const res = await fetch(API + '/api/skills');
+                const d = await res.json();
+                const body = document.querySelector('#skillTable tbody');
+                body.innerHTML = d.skills.map(s =>
+                    `<tr><td>${s.name||'Skill#'+s.id}</td><td>${s.id}</td><td>${s.level}</td><td>${s.passive?'Passive':'Active'}</td><td>${s.on_cooldown?'Cooldown':'Ready'}</td></tr>`
+                ).join('');
+            } catch(e) {}
+        }
+
+        async function loadScripts() {
+            try {
+                const res = await fetch(API + '/api/scripts');
+                const d = await res.json();
+                const body = document.querySelector('#scriptTable tbody');
+                body.innerHTML = d.scripts.map(s =>
+                    `<tr><td>${s.name}</td><td>${s.state}</td><td><button class="btn btn-success" style="padding:2px 8px;font-size:10px;" onclick="runScript('${s.path}')">Run</button></td></tr>`
+                ).join('');
+            } catch(e) {}
+        }
+
+        async function runScript(path) {
+            await fetch(API + '/api/scripts/run', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({path})
+            });
+            addLog('Script started: ' + path);
+        }
+
+        async function execCode() {
+            const input = document.getElementById('consoleInput');
+            const code = input.value;
+            if (!code) return;
+
+            const output = document.getElementById('consoleOutput');
+            output.innerHTML += `<div style="color:var(--text-muted)">>>> ${code}</div>`;
+
+            const res = await fetch(API + '/api/scripts/exec', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({code})
+            });
+            const d = await res.json();
+            output.innerHTML += `<div>${d.result}</div>`;
+            output.scrollTop = output.scrollHeight;
+            input.value = '';
+        }
+
+        function targetNpc(oid) {
+            fetch(API + '/api/scripts/exec', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({code: `import asyncio; asyncio.create_task(Bot.set_target(obj_id=${oid}))`})
+            });
+        }
+
+        function addLog(msg) {
+            const log = document.getElementById('logPanel');
+            const time = new Date().toLocaleTimeString();
+            log.innerHTML += `<div class="log-entry"><span class="time">${time}</span> <span class="msg">${msg}</span></div>`;
+            log.scrollTop = log.scrollHeight;
+        }
+
+        // Periodic refresh
+        setInterval(refreshStatus, 2000);
+        setInterval(refreshNearby, 3000);
+        setInterval(refreshInventory, 10000);
+        setInterval(refreshSkills, 10000);
+
+        // WebSocket connection
+        function connectWS() {
+            const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(proto + '//' + location.host + '/ws');
+            ws.onmessage = (e) => {
+                const msg = JSON.parse(e.data);
+                if (msg.event === 'chat') {
+                    addLog(`[Chat] ${msg.data}`);
+                }
+            };
+            ws.onclose = () => setTimeout(connectWS, 3000);
+        }
+
+        // Initial load
+        refreshStatus();
+        refreshNearby();
+        loadScripts();
+        connectWS();
+        addLog('Dashboard loaded');
+    </script>
+</body>
+</html>
