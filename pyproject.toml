@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "l2bot"
+version = "0.1.0"
+description = "Lineage 2 Bot Framework - Python headless client with scripting engine and web dashboard"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+dependencies = [
+    "pycryptodome>=3.20.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "jinja2>=3.1.0",
+    "websockets>=12.0",
+    "pydantic>=2.0",
+    "structlog>=24.0",
+    "click>=8.1.0",
+    "aiofiles>=24.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.5.0",
+    "mypy>=1.10.0",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23.0",
+]
+
+[project.scripts]
+l2bot = "l2bot.cli:main"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP"]
+per-file-ignores = {"scripts/*.py" = ["F821"], "l2bot/scripting/engine.py" = ["N802"]}
+
+[tool.ruff.lint.pep8-naming]
+ignore-names = ["Bot", "World", "Me", "Target", "CharList", "NpcList", "DropList", "SkillList", "Inventory", "Party", "Delay", "Print", "Stop", "Running", "Lock", "Unlock"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = false
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
